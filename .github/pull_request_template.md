@@ -1,17 +1,21 @@
-## Description
+<!-- Delete any section that stays empty. -->
 
-## Type
-Feature, Chore, Fix, Hotfix, Refactor, Doc, Test, Style, Release
+**Problem:**
+<!-- One sentence: the symptom, and its cause on a fix. -->
 
-## Related issues
+**Solution:**
+<!-- One sentence: what the branch does. -->
+
+**Decisions:**
+<!-- Five at most, only what a reviewer could contest. -->
+- <decision>
+
+**To verify:**
+<!-- Five steps at most: the bug's reproduction, or the feature's main path. -->
+- Prerequisites: <URL, account, data>
+- <action>: <expected result>
+
 Closes #
 
-## How to test
-
-## Checklist
-
-- [ ] I reviewed every line and can explain it
-- [ ] `castor ci` passes locally
-- [ ] Architecture docs updated in the same PR (endpoint, module, or component
-  changed)
-- [ ] No secrets committed
+**Changed packages:**
+<!-- Only when a lock file changes: see docs/contributing/dependency-updates.md. -->

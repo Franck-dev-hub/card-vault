@@ -19,3 +19,6 @@
 /phpunit.xml
 /.phpunit.cache/
 ###< phpunit/phpunit ###
+
+# composer-diff base lock, see docs/contributing/dependency-updates.md
+/composer.lock.base

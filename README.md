@@ -10,7 +10,7 @@ Search for a card or point your camera at it, and it lands in your vault.
 <div align="center">
 
 [![Website](https://img.shields.io/website?url=https://card-vault.fr&label=card-vault.fr)](http://card-vault.fr)
-[![GitHub License](https://img.shields.io/github/license/Franck-dev-hub/card-vault?label=License)](https://github.com/Franck-dev-hub/card-vault/blob/prod/LICENSE)
+[![GitHub License](https://img.shields.io/github/license/Franck-dev-hub/card-vault?label=License)](https://github.com/Franck-dev-hub/card-vault/blob/develop/LICENSE)
 [![GitHub Issues](https://img.shields.io/github/issues/Franck-dev-hub/card-vault?&logo=github?&label=Issues)](https://github.com/Franck-dev-hub/card-vault/issues)
 
 ![Github CI](https://github.com/Franck-dev-hub/card-vault/actions/workflows/ci.yaml/badge.svg)

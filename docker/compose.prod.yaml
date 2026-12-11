@@ -1,6 +1,6 @@
 name: ${PROJECT_NAME:?error}
 
-# Production overrides: pull GHCR images, run migrations on boot, then the stack.
+# Production overrides: pull GHCR images by a required tag, run migrations on boot, then the stack.
 services:
   caddy:
     ports:
@@ -8,6 +8,7 @@ services:
       - "443:443"
 
   api:
+    image: ${DOCKER_REGISTRY:?error}/api:${PROJECT_IMAGE_TAG:?error}
     build: !reset
     depends_on:
       database:
@@ -16,13 +17,15 @@ services:
         condition: service_completed_successfully
 
   frontend:
+    image: ${DOCKER_REGISTRY:?error}/frontend:${PROJECT_IMAGE_TAG:?error}
     build: !reset
 
   ml:
+    image: ${DOCKER_REGISTRY:?error}/ml:${PROJECT_IMAGE_TAG:?error}
     build: !reset
 
   migrate:
-    image: ${DOCKER_REGISTRY:?error}/api/${PROJECT_ENV:?error}:${PROJECT_IMAGE_TAG:-latest}
+    image: ${DOCKER_REGISTRY:?error}/api:${PROJECT_IMAGE_TAG:?error}
     command: ["php", "bin/console", "doctrine:migrations:migrate", "--no-interaction", "--all-or-nothing", "--allow-no-migration"]
     environment:
       APP_ENV: prod

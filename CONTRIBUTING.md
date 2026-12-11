@@ -17,6 +17,9 @@ explains the decisions that look surprising.
 Branch from `develop`, open your pull request against `develop`, and name the
 branch after its issue: `fix/61-my-own-fix`.
 
+A version is stabilised on `release/X.Y.Z`, cut from `develop` and merged back into it.\
+Its tags ship it, see [deployment](docs/getting-started/deployment.md).
+
 Commit messages look like this:
 
 ```

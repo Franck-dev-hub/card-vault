@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
 #######################################
-# Deploys the prod stack when the api image tagged CARD_VAULT_TAG changes on the
-# registry: checks out its git tag, pulls the images, restarts the stack, probes
-# /health and reports to Telegram. Run by launchd every 5 minutes, see
-# docs/getting-started/deployment.md.
+# Deploys the prod or preprod stack when the api image tagged CARD_VAULT_TAG changes
+# on the registry: backs up the database, checks out its git tag, pulls the images,
+# restarts the stack, probes /health and reports to Telegram. Run by launchd every
+# 5 minutes, see docs/getting-started/deployment.md.
 # Globals:
 #   CARD_VAULT_DIR  Checkout of this repository, defaults to ~/Server/card-vault.
-#   CARD_VAULT_TAG  Image tag to watch, defaults to prod.
+#   CARD_VAULT_ENV  Environment of this machine, prod (default) or preprod: picks
+#                   .env.<env>, .env.<env>.local and docker/compose.<env>.yaml.
+#   CARD_VAULT_TAG  Image tag to watch, defaults to CARD_VAULT_ENV.
+#   CARD_VAULT_BACKUP_DIR
+#                   Database dumps, the last 7 kept, defaults to
+#                   ~/Server/backups/card-vault.
 #   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
 #                   Telegram bot and chat; read from DEPLOY_ENV_FILE when unset;
 #                   no notification when empty.
@@ -24,13 +29,18 @@
 set -euo pipefail
 
 readonly CARD_VAULT_DIR="${CARD_VAULT_DIR:-$HOME/Server/card-vault}"
-readonly CARD_VAULT_TAG="${CARD_VAULT_TAG:-prod}"
+readonly CARD_VAULT_ENV="${CARD_VAULT_ENV:-prod}"
+readonly CARD_VAULT_TAG="${CARD_VAULT_TAG:-$CARD_VAULT_ENV}"
+readonly CARD_VAULT_BACKUP_DIR="${CARD_VAULT_BACKUP_DIR:-$HOME/Server/backups/card-vault}"
 readonly DEPLOY_ENV_FILE="${DEPLOY_ENV_FILE:-$HOME/.config/card-vault-deploy/env}"
 readonly DRY_RUN="${DRY_RUN:-0}"
 readonly STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/card-vault-deploy"
 readonly SERVICES="api frontend ml"
 readonly HEALTH_TRIES=30
 readonly HEALTH_DELAY=10
+readonly BACKUP_KEEP=7
+readonly FINAL_TAG='^v[0-9]+\.[0-9]+\.[0-9]+$'
+readonly RC_TAG='^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$'
 readonly MANIFEST_TYPES="application/vnd.oci.image.index.v1+json,application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.list.v2+json,application/vnd.docker.distribution.manifest.v2+json"
 
 log() {
@@ -88,25 +98,58 @@ lock() {
     trap 'rm -rf "$STATE_DIR/lock"' EXIT
 }
 
-# A placeholder secret would run prod on a value published in the repository.
+# A placeholder secret would run the stack on a value published in the repository.
 check_secrets() {
-    local key
+    local file=".env.${CARD_VAULT_ENV}.local" key
 
-    if [[ ! -f .env.prod.local ]]; then
-        err ".env.prod.local is missing in ${CARD_VAULT_DIR}"
+    if [[ ! -f "$file" ]]; then
+        err "${file} is missing in ${CARD_VAULT_DIR}"
         return 1
     fi
     for key in APP_SECRET POSTGRES_PASSWORD; do
-        if grep -q "^${key}=change-me$" .env.prod.local; then
-            err "${key} is still a placeholder in .env.prod.local"
+        if grep -q "^${key}=change-me$" "$file"; then
+            err "${key} is still a placeholder in ${file}"
             return 1
         fi
     done
 }
 
 compose() {
-    docker compose -f docker/compose.yaml -f docker/compose.prod.yaml \
-        --env-file .env --env-file .env.prod --env-file .env.prod.local "$@"
+    docker compose -f docker/compose.yaml -f "docker/compose.${CARD_VAULT_ENV}.yaml" \
+        --env-file .env --env-file ".env.${CARD_VAULT_ENV}" --env-file ".env.${CARD_VAULT_ENV}.local" "$@"
+}
+
+# Prints the highest tag on the commit that matches the pattern, fails when there is none.
+tag_at() {
+    local tag
+
+    tag=$(git tag --points-at "$1" --sort=-v:refname --list 'v*' | grep -E "$2" | head -n 1) || true
+    [[ -n "$tag" ]] && echo "$tag"
+}
+
+# Migrations run on start: rolling back a schema change needs the data from before it.
+backup() {
+    local running ref file old
+
+    running=$(compose ps -q --status running database) || return 1
+    if [[ -z "$running" ]]; then
+        log "No running database, no backup"
+        return 0
+    fi
+
+    mkdir -p "$CARD_VAULT_BACKUP_DIR" && chmod 700 "$CARD_VAULT_BACKUP_DIR" || return 1
+    ref=$(tag_at HEAD "$FINAL_TAG" || tag_at HEAD "$RC_TAG" || git rev-parse --short HEAD) || return 1
+    file="${CARD_VAULT_BACKUP_DIR}/$(date '+%Y%m%d-%H%M%S')-${ref}.dump"
+    log "Backing up the database to ${file}"
+    # Escaped dollars: the container expands its own variables, so no secret reaches the command line.
+    if ! (umask 077 && compose exec -T database sh -c "pg_dump -Fc -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\"" > "$file"); then
+        rm -f "$file"
+        err "database backup failed"
+        return 1
+    fi
+
+    find "$CARD_VAULT_BACKUP_DIR" -maxdepth 1 -type f -name '*.dump' | sort -r | tail -n "+$((BACKUP_KEEP + 1))" \
+        | while IFS= read -r old; do rm -f "$old"; done
 }
 
 wait_for_health() {
@@ -125,7 +168,7 @@ wait_for_health() {
 deploy() {
     local digest=$1 image labels revision version service
 
-    image="${REGISTRY_HOST}/${REGISTRY_NAMESPACE}/api/${PROJECT_ENV}"
+    image="${REGISTRY_HOST}/${REGISTRY_NAMESPACE}/api"
     docker pull -q "${image}@${digest}" > /dev/null || return 1
     labels=$(docker image inspect "${image}@${digest}" --format \
         '{{index .Config.Labels "org.opencontainers.image.revision"}} {{index .Config.Labels "org.opencontainers.image.version"}}') \
@@ -138,23 +181,29 @@ deploy() {
 
     # The images are pushed one by one: wait until the whole release is there.
     for service in $SERVICES; do
-        registry_digest "${service}/${PROJECT_ENV}" "sha-${revision}" > /dev/null || return 3
+        registry_digest "$service" "sha-${revision}" > /dev/null || return 3
     done
     log "New api:${CARD_VAULT_TAG} digest ${digest}"
 
-    git fetch -q --tags --force origin || return 1
-    if [[ "$version" == v* ]] && git rev-parse -q --verify "refs/tags/${version}" > /dev/null; then
-        DEPLOYED_REF=$version
-    else
-        DEPLOYED_REF=$revision
-    fi
-    log "Checking out ${DEPLOYED_REF}"
-    git checkout -q "$DEPLOYED_REF" || return 1
-
+    # Before any change, so a missing secret leaves the repository and the stack as they are.
     check_secrets || return 1
 
     # Pinned to the revision, so a push during the deploy cannot mix two releases.
     export PROJECT_IMAGE_TAG="sha-${revision}"
+    backup || return 1
+
+    git fetch -q --tags --force origin || return 1
+    # The image label holds the rc: a final tag on the same commit names the prod release.
+    if ! DEPLOYED_REF=$(tag_at "$revision" "$FINAL_TAG"); then
+        if [[ "$version" == v* ]] && git rev-parse -q --verify "refs/tags/${version}" > /dev/null; then
+            DEPLOYED_REF=$version
+        else
+            DEPLOYED_REF=$revision
+        fi
+    fi
+    log "Checking out ${DEPLOYED_REF}"
+    git checkout -q "$DEPLOYED_REF" || return 1
+
     log "Pulling ${PROJECT_IMAGE_TAG}"
     compose pull -q || return 1
     log "Starting the stack"
@@ -172,13 +221,16 @@ deploy() {
 main() {
     local digest deployed failed status
 
+    if [[ "$CARD_VAULT_ENV" != prod && "$CARD_VAULT_ENV" != preprod ]]; then
+        err "CARD_VAULT_ENV must be prod or preprod, not ${CARD_VAULT_ENV}"
+        return 1
+    fi
     cd "$CARD_VAULT_DIR"
     lock
 
     REGISTRY_HOST=$(env_value .env DOCKER_REGISTRY)
     REGISTRY_NAMESPACE=${REGISTRY_HOST#*/}
     REGISTRY_HOST=${REGISTRY_HOST%%/*}
-    PROJECT_ENV=$(env_value .env.prod PROJECT_ENV)
     TELEGRAM_BOT_TOKEN="${TELEGRAM_BOT_TOKEN:-}"
     TELEGRAM_CHAT_ID="${TELEGRAM_CHAT_ID:-}"
     if [[ -f "$DEPLOY_ENV_FILE" ]]; then
@@ -188,11 +240,11 @@ main() {
     DEPLOYED_REF=""
 
     status=0
-    digest=$(registry_digest "api/${PROJECT_ENV}" "$CARD_VAULT_TAG") || status=$?
+    digest=$(registry_digest api "$CARD_VAULT_TAG") || status=$?
     if ((status != 0)); then
         # Logged once per outage, so a long one does not fill the log.
         if [[ ! -f "$STATE_DIR/registry-error" ]]; then
-            err "cannot read api/${PROJECT_ENV}:${CARD_VAULT_TAG} from ${REGISTRY_HOST} (code ${status})"
+            err "cannot read api:${CARD_VAULT_TAG} from ${REGISTRY_HOST} (code ${status})"
             touch "$STATE_DIR/registry-error"
         fi
         return 1
@@ -203,7 +255,7 @@ main() {
     failed=$(cat "$STATE_DIR/failed" 2>/dev/null || true)
 
     if [[ "$DRY_RUN" == 1 ]]; then
-        echo "remote:   ${digest}"
+        echo "remote:   api:${CARD_VAULT_TAG} ${digest}"
         echo "deployed: ${deployed:-none}"
         echo "failed:   ${failed:-none}"
         if [[ "$digest" == "$deployed" || "$digest" == "$failed" ]]; then

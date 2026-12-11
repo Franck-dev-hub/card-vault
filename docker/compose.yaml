@@ -19,7 +19,7 @@ services:
         condition: service_healthy
 
   api:
-    image: ${DOCKER_REGISTRY:?error}/api/${PROJECT_ENV:?error}:${PROJECT_IMAGE_TAG:-latest}
+    image: ${DOCKER_REGISTRY:?error}/api:${PROJECT_IMAGE_TAG:-latest}
     build:
       context: ..
       dockerfile: docker/Dockerfile
@@ -57,7 +57,7 @@ services:
         condition: service_healthy
 
   frontend:
-    image: ${DOCKER_REGISTRY:?error}/frontend/${PROJECT_ENV:?error}:${PROJECT_IMAGE_TAG:-latest}
+    image: ${DOCKER_REGISTRY:?error}/frontend:${PROJECT_IMAGE_TAG:-latest}
     build:
       context: ..
       dockerfile: docker/frontend/Dockerfile
@@ -70,7 +70,7 @@ services:
         condition: service_healthy
 
   ml:
-    image: ${DOCKER_REGISTRY:?error}/ml/${PROJECT_ENV:?error}:${PROJECT_IMAGE_TAG:-latest}
+    image: ${DOCKER_REGISTRY:?error}/ml:${PROJECT_IMAGE_TAG:-latest}
     build:
       context: ..
       dockerfile: docker/ml/Dockerfile

@@ -1,3 +1,10 @@
+---
+name: dependency-updates
+description: "Commands that show what a lock file update changes, for the pull request description."
+related:
+  - dev-commands.md
+---
+
 # Dependency updates
 
 Each app has a command that shows what a lock file update changes.\

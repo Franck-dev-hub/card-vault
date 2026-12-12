@@ -3,7 +3,7 @@
 # Deploys the prod or preprod stack when the api image tagged CARD_VAULT_TAG changes
 # on the registry: backs up the database, checks out its git tag, pulls the images,
 # restarts the stack, probes /health and reports to Telegram. Run by launchd every
-# 5 minutes, see docs/getting-started/deployment.md.
+# 5 minutes, see docs/deployment/release-flow.md.
 # Globals:
 #   CARD_VAULT_DIR  Checkout of this repository, defaults to ~/Server/card-vault.
 #   CARD_VAULT_ENV  Environment of this machine, prod (default) or preprod: picks

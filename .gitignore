@@ -38,7 +38,5 @@ playwright-report/
 
 # Misc
 .remember/
-AGENTS.md
-CLAUDE.md
 /docs/agents
 /.castor.stub.php

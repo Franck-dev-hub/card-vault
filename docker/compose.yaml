@@ -103,7 +103,7 @@ services:
       timeout: 5s
       retries: 5
 
-  # Application cache
+  # Application cache, apart from sessions: Redis applies one maxmemory-policy per instance
   redis-cache:
     image: redis:${REDIS_VERSION:?error}-alpine
     restart: unless-stopped
@@ -124,7 +124,6 @@ services:
       timeout: 3s
       retries: 5
 
-  # Sessions
   redis-session:
     image: redis:${REDIS_VERSION:?error}-alpine
     restart: unless-stopped

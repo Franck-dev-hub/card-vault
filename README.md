@@ -27,8 +27,7 @@ Search for a card or point your camera at it, and it lands in your vault.
 ## Features
 
 Status: pre-release.\
-The features below are the V1.0 scope, see the
-[roadmap](docs/contributing/roadmap.md) for what lands when.
+The features below are the V1.0 scope.
 
 | V1.0 scope                                             | Games                                                                                                                         |
 |--------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
@@ -52,28 +51,35 @@ The features below are the V1.0 scope, see the
 ![Angular](https://img.shields.io/badge/Angular-DD0031?logo=angular&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
 
-Full stack in the [architecture overview](docs/architecture/overview.md#stack).
+Full stack in the [stack note](docs/architecture/system/stack.md).
 
 ---
 
 ## Installation
 
-See [Installation](docs/getting-started/installation.md).
+See [Installation](docs/install/installation.md).\
+The rest of the documentation starts at the [docs index](docs/index.md).
 
 ---
 
 ## Contributing and security
 - Please read our
   [![Contributing](https://img.shields.io/badge/Contributing-Guidelines-blue?logo=git&logoColor=white)](CONTRIBUTING.md)
-- See our
-  [![Roadmap](https://img.shields.io/badge/Roadmap-Plan-informational?logo=github&logoColor=white)](docs/contributing/roadmap.md)
 - Bug reports and feature requests are welcome via
   [![GitHub issues](https://img.shields.io/badge/GitHub%20issues-121013?logo=github&logoColor=white)](https://github.com/Franck-dev-hub/card-vault/issues)
-- Found a security issue? Please follow our
+- Found a security issue?\
+  Please follow our
   [![Security Policy](https://img.shields.io/badge/Security-Policy-informational?logo=awesomelists&logoColor=white)](SECURITY.md)
   instead of opening a public issue.
-- The code is AGPL-3.0, the Card Vault name and logo are not: see the
-  [trademark policy](TRADEMARK.md).
+
+---
+
+## License
+
+The code is open source under [AGPL-3.0](LICENSE): whoever runs a modified copy as an online
+service must publish its changes.\
+The Card Vault name and logo are not covered by that licence: see the
+[trademark policy](TRADEMARK.md).
 
 ---
 

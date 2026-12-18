@@ -11,6 +11,9 @@ services:
       - "127.0.0.1:8091:80"
     volumes:
       - ./caddy/proxy.preprod.Caddyfile:/etc/caddy/Caddyfile:ro
+    networks:
+      - default
+      - edge
 
   api:
     image: ${DOCKER_REGISTRY:?error}/api:${PROJECT_IMAGE_TAG:?error}
@@ -44,3 +47,9 @@ services:
       database:
         condition: service_healthy
     restart: "no"
+
+networks:
+  # The public proxy of the server joins it to reach this Caddy only: no route out, no database.
+  edge:
+    name: card-vault-edge
+    internal: true

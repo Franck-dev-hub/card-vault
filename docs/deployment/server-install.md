@@ -10,7 +10,7 @@ related:
 # Install on a server
 
 Only once prod replaces the current site: the prod stack publishes ports 80 and 443.\
-A machine runs one environment, as both stacks share the project name and port 80.
+Preprod can share the machine: its own compose project, port 8080, behind basic auth.
 
 1. Clone the repository into `~/Server/card-vault`, and create `.env.prod.local` there
    (`.env.preprod.local` on the preprod machine).
@@ -29,7 +29,7 @@ A machine runs one environment, as both stacks share the project name and port 8
      > ~/Library/LaunchAgents/fr.card-vault.deploy.plist
    ```
 
-   On the preprod machine, set `CARD_VAULT_ENV` to `preprod` in the written file.
+   For preprod, see [Preprod beside prod](#preprod-beside-prod).
 4. Load it:
 
    ```bash
@@ -37,3 +37,37 @@ A machine runs one environment, as both stacks share the project name and port 8
    ```
 
 It runs as a LaunchAgent, in the session of the user who runs OrbStack: no `sudo`.
+
+## Preprod beside prod
+
+Preprod gets its own checkout, agent, log, state and dumps, so it never touches prod's.
+
+1. Clone the repository into `~/Server/card-vault-preprod`, and create `.env.preprod.local`
+   there, with the basic auth login and its hash single-quoted, as it holds `$`:
+
+   ```bash
+   docker run --rm caddy:2.11 caddy hash-password --plaintext '<password>'
+   ```
+
+   ```
+   PREPROD_AUTH_USER=<login>
+   PREPROD_AUTH_HASH='<hash>'
+   ```
+
+2. Write the agent:
+
+   ```bash
+   plist=~/Library/LaunchAgents/fr.card-vault.deploy-preprod.plist
+   sed -e "s|__HOME__/Server/card-vault|$HOME/Server/card-vault-preprod|g" \
+       -e "s|__HOME__|$HOME|g" -e "s|card-vault-deploy.log|card-vault-deploy-preprod.log|g" \
+       docker/deploy/fr.card-vault.deploy.plist > "$plist"
+   plutil -replace Label -string fr.card-vault.deploy-preprod "$plist"
+   plutil -replace EnvironmentVariables.CARD_VAULT_ENV -string preprod "$plist"
+   plutil -insert EnvironmentVariables.XDG_STATE_HOME -string "$HOME/.local/state/preprod" "$plist"
+   plutil -insert EnvironmentVariables.CARD_VAULT_BACKUP_DIR \
+       -string "$HOME/Server/backups/card-vault-preprod" "$plist"
+   ```
+
+3. Load it with `launchctl bootstrap gui/$(id -u) "$plist"`.
+
+The public preprod domain must reach port 8080 of the machine.

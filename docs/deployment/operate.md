@@ -11,7 +11,10 @@ related:
 A failed release is not retried: the next release replaces it.\
 A failed secret check or dump leaves the repository and the stack as they were.\
 Only tags that contain the script can be deployed this way: the checkout replaces the script with
-the tag's version.
+the tag's version.\
+For preprod beside prod, run them from `~/Server/card-vault-preprod`, with the label
+`fr.card-vault.deploy-preprod`, the log `card-vault-deploy-preprod.log` and
+`XDG_STATE_HOME=~/.local/state/preprod`.
 
 | Task                            | Command                                                              |
 |---------------------------------|----------------------------------------------------------------------|

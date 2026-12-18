@@ -277,7 +277,7 @@ main() {
             echo "$digest" > "$STATE_DIR/deployed"
             rm -f "$STATE_DIR/failed"
             log "Deployed ${DEPLOYED_REF}"
-            notify "card-vault: ${DEPLOYED_REF} is live."
+            notify "card-vault ${CARD_VAULT_ENV}: ${DEPLOYED_REF} is live."
             ;;
         3)
             if [[ "$(cat "$STATE_DIR/waiting" 2>/dev/null || true)" != "$digest" ]]; then
@@ -290,7 +290,7 @@ main() {
             # The stack no longer runs the last good digest: promoting it again must redeploy.
             rm -f "$STATE_DIR/deployed"
             err "deploy of ${digest} failed"
-            notify "card-vault: deploy of ${DEPLOYED_REF:-$digest} failed, see ~/Library/Logs/card-vault-deploy.log."
+            notify "card-vault ${CARD_VAULT_ENV}: deploy of ${DEPLOYED_REF:-$digest} failed, see its log in ~/Library/Logs."
             return 1
             ;;
     esac

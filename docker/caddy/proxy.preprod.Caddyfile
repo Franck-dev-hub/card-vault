@@ -3,6 +3,10 @@
 http://{$CADDY_DOMAIN_NAME} {
 	encode zstd gzip
 
+	basic_auth {
+		{$PREPROD_AUTH_USER} {$PREPROD_AUTH_HASH}
+	}
+
 	handle /api {
 		reverse_proxy api:8000
 	}

@@ -10,7 +10,7 @@ related:
 # Install on a server
 
 Only once prod replaces the current site: the prod stack publishes ports 80 and 443.\
-Preprod can share the machine: its own compose project, port 8080, behind basic auth.
+Preprod can share the machine: its own compose project, on `127.0.0.1:8091`, behind basic auth.
 
 1. Clone the repository into `~/Server/card-vault`, and create `.env.prod.local` there
    (`.env.preprod.local` on the preprod machine).
@@ -70,4 +70,5 @@ Preprod gets its own checkout, agent, log, state and dumps, so it never touches 
 
 3. Load it with `launchctl bootstrap gui/$(id -u) "$plist"`.
 
-The public preprod domain must reach port 8080 of the machine.
+The proxy of the server routes the preprod domain to `127.0.0.1:8091`, and `PROJECT_DOMAIN` in
+`.env.preprod.local` holds that domain: Caddy answers only to it.

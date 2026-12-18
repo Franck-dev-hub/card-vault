@@ -1,10 +1,14 @@
-name: ${PROJECT_NAME:?error}
+# Its own project, so its containers and volumes never replace those of prod on a shared server.
+name: ${PROJECT_NAME:?error}-preprod
 
-# Preprod overrides: pull GHCR images by a required tag, run migrations on boot, exposed on 8080/8443.
+# Preprod overrides: pull GHCR images by a required tag, run migrations on boot, on 127.0.0.1:8091 for the private proxy of the server.
 services:
   caddy:
+    environment:
+      PREPROD_AUTH_USER: ${PREPROD_AUTH_USER:?error}
+      PREPROD_AUTH_HASH: ${PREPROD_AUTH_HASH:?error}
     ports:
-      - "80:80"
+      - "127.0.0.1:8091:80"
     volumes:
       - ./caddy/proxy.preprod.Caddyfile:/etc/caddy/Caddyfile:ro
 

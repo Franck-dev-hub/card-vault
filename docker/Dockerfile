@@ -53,7 +53,7 @@ RUN sed -i "s/__SESSION_LIFETIME__/${SESSION_LIFETIME}/" "$PHP_INI_DIR/conf.d/de
 HEALTHCHECK --start-period=15s CMD curl -f http://localhost:2019/metrics || exit 1
 
 # ---------------------------------------------------------------------------
-# PHP CLI base (CI, database migration runner)
+# PHP CLI base (CI)
 # ---------------------------------------------------------------------------
 FROM php:${PHP_VERSION}-cli AS php_base
 
@@ -254,40 +254,3 @@ EOF
 ENTRYPOINT ["docker-entrypoint"]
 
 CMD ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile"]
-
-# ---------------------------------------------------------------------------
-# Migration runner (one-shot deploy job)
-# ---------------------------------------------------------------------------
-FROM php_base AS database_migrate
-
-ARG USER
-ARG USER_ID
-ARG GROUP_ID
-ARG RELEASE_VERSION
-
-ENV APP_ENV=prod
-ENV APP_DEBUG=0
-ENV CONTAINER_USER=${USER}
-
-LABEL org.opencontainers.image.title="card-vault database-migrate"
-LABEL org.opencontainers.image.version=${RELEASE_VERSION}
-
-USER root
-
-COPY --from=app_sources --chown=${USER_ID}:${GROUP_ID} /sources /home/${USER}/sources/api
-COPY --from=app_sources /share/docker-entrypoint-share.sh /usr/local/lib/docker-entrypoint-share.sh
-
-COPY --link docker/php/php.prod.ini $PHP_INI_DIR/conf.d/prod.ini
-RUN sed -i "s/__USER__/${USER}/" "$PHP_INI_DIR/conf.d/prod.ini"
-COPY --link --chmod=755 docker/database-migrate/docker-entrypoint.sh /usr/local/bin/docker-entrypoint
-
-# Security hardening: strip setuid/setgid bits
-RUN find / -perm /6000 -type f -exec chmod a-s {} + 2>/dev/null || true
-
-WORKDIR /home/${USER}/sources/api
-
-USER ${USER}
-
-ENTRYPOINT ["docker-entrypoint"]
-
-CMD ["php", "bin/console", "doctrine:migrations:migrate", "--no-interaction", "--all-or-nothing", "--allow-no-migration"]

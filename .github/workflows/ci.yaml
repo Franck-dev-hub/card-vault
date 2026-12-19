@@ -3,6 +3,8 @@ name: CI
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  # Build and Push to GHCR runs it on the rc tag: the event stays the tag push.
+  workflow_call:
 
 permissions:
   contents: read
@@ -11,7 +13,7 @@ permissions:
 jobs:
   versions:
     name: Versions
-    if: github.event.pull_request.draft == false
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     uses: ./.github/workflows/versions.yml
 
   backend:
@@ -19,7 +21,7 @@ jobs:
     needs: versions
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/franck-dev-hub/ci/php:latest
+      image: ghcr.io/franck-dev-hub/card-vault/ci/php:latest
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -65,7 +67,9 @@ jobs:
       - name: Tests
         run: castor tests:backend
 
+      # A tag has no base branch to diff against.
       - name: Mutation testing on changed lines
+        if: github.event_name == 'pull_request'
         run: castor tests:backend:infection --diff-base=origin/${{ github.base_ref }}
 
   frontend:
@@ -128,9 +132,11 @@ jobs:
       - name: Tests
         run: castor tests:ml
 
+  # On a tag, Build and Push to GHCR builds the same images right after.
   docker:
     name: Docker build (${{ matrix.name }})
     needs: versions
+    if: github.event_name == 'pull_request'
     # Same architecture as the release images, so a PR validates what the server runs.
     runs-on: ubuntu-24.04-arm
     strategy:
@@ -166,9 +172,10 @@ jobs:
     name: E2E (Playwright)
     needs: versions
     runs-on: ubuntu-latest
-    if: github.base_ref == 'prod'
+    # On an rc tag only: the publication waits for it.
+    if: github.event_name != 'pull_request'
     env:
-      # E2E needs the whole Docker stack.
+      # E2E drives the Docker stack.
       CASTOR_RUNTIME: host
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

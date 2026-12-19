@@ -14,5 +14,3 @@ How a version reaches preprod and prod, and how to run the servers.
   old SSH access removed. Open before the first release or a new server.
 - [operate](operate.md): Daily commands for the deploy agent on a server: log, dry run, dumps,
   retry, stop. Open before checking or retrying a deploy on a server.
-- [cloudflare-bot-fight-mode](cloudflare-bot-fight-mode.md): Cloudflare fronts prod and preprod on
-  the free plan, with Bot Fight Mode off. Open before changing a Cloudflare setting.

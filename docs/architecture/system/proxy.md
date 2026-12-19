@@ -5,7 +5,6 @@ related:
   - system-overview.md
   - ../ml/internal-ml-service.md
   - ../backend/session-cookie-auth.md
-  - ../../deployment/cloudflare-bot-fight-mode.md
 ---
 
 # Proxy

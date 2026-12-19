@@ -13,7 +13,7 @@
 
 ## Git
 
-- Branch from `develop`; it is protected: PR only, CI and review required.
+- Branch from `develop`; it is protected: PR only, CI required.
 - Branch name: `<type>/<ticket>-<slug>`, lowercase and hyphens, 3 to 5 words.
 - Commit: `[Type] #<ticket> Description`, English, imperative mood.
 - Types: `Feature`, `Fix`, `Refactor`, `Doc`, `Test`, `Style`, `Chore`.

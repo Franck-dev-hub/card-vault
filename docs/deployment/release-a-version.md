@@ -20,7 +20,8 @@ related:
    git tag vX.Y.Z-rc.1 && git push origin vX.Y.Z-rc.1
    ```
 
-   The CI builds the images and moves `:preprod` to them.
+   The CI runs on the tag's commit, E2E included.\
+   Only if it passes does it build the images and move `:preprod` to them.
 3. Push the fixes preprod needs to `release/X.Y.Z`, then tag `vX.Y.Z-rc.2`, and so on.
 4. Once preprod is right, put the final tag on the commit of the last rc:
 

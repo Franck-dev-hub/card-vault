@@ -10,7 +10,7 @@ How a version reaches preprod and prod, and how to run the servers.
   first if needed. Open before rolling prod back.
 - [server-install](server-install.md): Install the pull deploy agent on a prod or preprod machine,
   as a launchd LaunchAgent. Open before setting up a server.
-- [manual-steps](manual-steps.md): One-off GitHub and server settings: tag ruleset, public packages,
-  old SSH access removed. Open before the first release or a new server.
+- [manual-steps](manual-steps.md): One-off GitHub and server settings: tag ruleset, CI image,
+  packages, old SSH access removed. Open before the first release or a new server.
 - [operate](operate.md): Daily commands for the deploy agent on a server: log, dry run, dumps,
   retry, stop. Open before checking or retrying a deploy on a server.

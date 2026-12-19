@@ -17,6 +17,7 @@
 #                   no notification when empty.
 #   DEPLOY_ENV_FILE Private env file, defaults to ~/.config/card-vault-deploy/env.
 #   DRY_RUN         1 prints the decision and changes nothing.
+#   DEMO            1 sends a sample of each Telegram message and changes nothing.
 #   XDG_STATE_HOME  Parent of the state folder, defaults to ~/.local/state.
 # Arguments:
 #   None
@@ -54,6 +55,38 @@ err() {
 # Reads one value without sourcing: an env file is not a shell script.
 env_value() {
     sed -n -E "s/^$2=\"?([^\"]*)\"?$/\1/p" "$1" | tail -n 1
+}
+
+# Last non-empty value across the env files, in the order compose layers them.
+layered_value() {
+    local file value="" found
+
+    for file in .env ".env.${CARD_VAULT_ENV}" ".env.${CARD_VAULT_ENV}.local"; do
+        [[ -f "$file" ]] || continue
+        found=$(env_value "$file" "$1")
+        [[ -z "$found" ]] || value=$found
+    done
+    echo "$value"
+}
+
+# Who can reach the stack, and where, for the deploy message.
+access_line() {
+    local url
+
+    url="https://$(layered_value PROJECT_DOMAIN)"
+    case "$(layered_value PROJECT_ACCESS)" in
+        public) echo "🌍 Public : ${url}" ;;
+        private) echo "🔒 Privé : ${url}" ;;
+        *) echo "$url" ;;
+    esac
+}
+
+live_message() {
+    printf '✅ card-vault %s : %s en ligne\n%s' "$CARD_VAULT_ENV" "$1" "$(access_line)"
+}
+
+failed_message() {
+    printf '❌ card-vault %s : échec du déploiement de %s\nJournal dans ~/Library/Logs.' "$CARD_VAULT_ENV" "$1"
 }
 
 # Returns 1 when the tag does not exist, 2 when the registry fails.
@@ -239,6 +272,12 @@ main() {
     fi
     DEPLOYED_REF=""
 
+    if [[ "${DEMO:-0}" == 1 ]]; then
+        notify "$(live_message "DÉMO $(git describe --tags 2>/dev/null || echo vX.Y.Z)")"
+        notify "$(failed_message "DÉMO vX.Y.Z")"
+        return 0
+    fi
+
     status=0
     digest=$(registry_digest api "$CARD_VAULT_TAG") || status=$?
     if ((status != 0)); then
@@ -277,7 +316,7 @@ main() {
             echo "$digest" > "$STATE_DIR/deployed"
             rm -f "$STATE_DIR/failed"
             log "Deployed ${DEPLOYED_REF}"
-            notify "card-vault ${CARD_VAULT_ENV}: ${DEPLOYED_REF} is live."
+            notify "$(live_message "$DEPLOYED_REF")"
             ;;
         3)
             if [[ "$(cat "$STATE_DIR/waiting" 2>/dev/null || true)" != "$digest" ]]; then
@@ -290,7 +329,7 @@ main() {
             # The stack no longer runs the last good digest: promoting it again must redeploy.
             rm -f "$STATE_DIR/deployed"
             err "deploy of ${digest} failed"
-            notify "card-vault ${CARD_VAULT_ENV}: deploy of ${DEPLOYED_REF:-$digest} failed, see its log in ~/Library/Logs."
+            notify "$(failed_message "${DEPLOYED_REF:-$digest}")"
             return 1
             ;;
     esac

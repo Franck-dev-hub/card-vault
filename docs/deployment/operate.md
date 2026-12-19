@@ -20,6 +20,7 @@ For preprod beside prod, run them from `~/Server/card-vault-preprod`, with the l
 |---------------------------------|----------------------------------------------------------------------|
 | Read the log                    | `tail ~/Library/Logs/card-vault-deploy.log`                          |
 | See the decision, no change     | `DRY_RUN=1 bash docker/deploy/pull-deploy.sh`                        |
+| Test the Telegram messages      | `DEMO=1 bash docker/deploy/pull-deploy.sh`                           |
 | Read the preprod image, on prod | `CARD_VAULT_TAG=preprod DRY_RUN=1 bash docker/deploy/pull-deploy.sh` |
 | List the dumps                  | `ls ~/Server/backups/card-vault`                                     |
 | Retry a failed release          | `rm ~/.local/state/card-vault-deploy/failed`                         |

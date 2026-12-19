@@ -59,9 +59,7 @@ Tests and checks:
 
 ![Docker Compose](https://img.shields.io/badge/Docker-Compose-gray?logo=docker&logoColor=fff&labelColor=2496ED)
 ![Caddy](https://img.shields.io/badge/Caddy-1F8AC8?logo=caddy&logoColor=white)
-![Cloudflare](https://img.shields.io/badge/Cloudflare-F38020?logo=cloudflare&logoColor=white)
 ![Turnstile](https://img.shields.io/badge/Turnstile-F38020?logo=cloudflare&logoColor=white)
-![Tailscale](https://img.shields.io/badge/Tailscale-242424?logo=tailscale&logoColor=white)
 
 ## Observability and analytics
 

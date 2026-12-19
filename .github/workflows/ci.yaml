@@ -131,7 +131,8 @@ jobs:
   docker:
     name: Docker build (${{ matrix.name }})
     needs: versions
-    runs-on: ubuntu-latest
+    # Same architecture as the release images, so a PR validates what the server runs.
+    runs-on: ubuntu-24.04-arm
     strategy:
       fail-fast: false
       matrix:

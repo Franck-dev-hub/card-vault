@@ -55,9 +55,12 @@ services:
         USER_ID: ${PROJECT_USER_ID:?error}
         GROUP_ID: ${PROJECT_GROUP_ID:?error}
     profiles: ["e2e"]
+    # Chromium sends *.localhost to loopback, which is then Caddy, with the right Host header.
+    network_mode: service:caddy
     working_dir: /app
     user: "${PROJECT_USER_ID:?error}:${PROJECT_GROUP_ID:?error}"
     volumes:
       - ../apps/frontend:/app
     environment:
       CI: "1"
+      PROJECT_DOMAIN: ${PROJECT_DOMAIN:?error}

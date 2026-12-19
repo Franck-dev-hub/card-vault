@@ -74,12 +74,14 @@ function ml(): void
     pytest();
 }
 
-// Needs the whole stack, hence CASTOR_RUNTIME=host in the CI job.
-#[AsTask(name: 'e2e', description: 'Run the Playwright E2E suite against the dev stack')]
+// Drives the Docker stack, hence CASTOR_RUNTIME=host in the CI job.
+#[AsTask(name: 'e2e', description: 'Run the Playwright E2E suite against the dev stack, without ml')]
 function e2e(): void
 {
     io()->section('Playwright');
-    \docker_compose(['up', '-d']);
+    // ml downloads its model at start, and Caddy depends on it: the suite never calls ml.
+    \docker_compose(['up', '-d', '--wait', 'api', 'frontend']);
+    \docker_compose(['up', '-d', '--no-deps', 'caddy']);
     \run_in_playwright(['sh', '-c', 'pnpm install && pnpm run test:e2e']);
 }
 

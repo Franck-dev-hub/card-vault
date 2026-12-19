@@ -44,9 +44,16 @@ jobs:
     name: Versions
     uses: ./.github/workflows/versions.yml
 
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yaml
+    permissions:
+      contents: read
+      packages: read
+
   build-and-push:
     name: Build and push ${{ matrix.name }}
-    needs: [release-branch, versions]
+    needs: [release-branch, versions, ci]
     # The server is an arm64 Mac mini: an amd64 image runs there only under emulation.
     runs-on: ubuntu-24.04-arm
     env:

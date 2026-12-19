@@ -13,6 +13,6 @@ Component:    route, service or file
 Reproduction: steps or proof of concept
 ```
 
-Only the latest `prod` is patched.\
+Only the latest released version is patched.\
 Upstream services (TCGdex, Scryfall, Hugging Face) and dependencies are out of
 scope: report them upstream.

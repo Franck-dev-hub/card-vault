@@ -82,11 +82,11 @@ access_line() {
 }
 
 live_message() {
-    printf '✅ card-vault %s : %s en ligne\n%s' "$CARD_VAULT_ENV" "$1" "$(access_line)"
+    printf '🃏 ✅ card-vault %s : %s en ligne\n%s' "$CARD_VAULT_ENV" "$1" "$(access_line)"
 }
 
 failed_message() {
-    printf '❌ card-vault %s : échec du déploiement de %s\nJournal dans ~/Library/Logs.' "$CARD_VAULT_ENV" "$1"
+    printf '🃏 ❌ card-vault %s : échec du déploiement de %s\nJournal dans ~/Library/Logs.' "$CARD_VAULT_ENV" "$1"
 }
 
 # Returns 1 when the tag does not exist, 2 when the registry fails.

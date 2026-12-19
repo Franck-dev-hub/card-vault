@@ -70,23 +70,24 @@ layered_value() {
 }
 
 # Who can reach the stack, and where, for the deploy message.
-access_line() {
-    local url
-
-    url="https://$(layered_value PROJECT_DOMAIN)"
+access_word() {
     case "$(layered_value PROJECT_ACCESS)" in
-        public) echo "🌍 Public : ${url}" ;;
-        private) echo "🔒 Privé : ${url}" ;;
-        *) echo "$url" ;;
+        public) echo public ;;
+        private) echo privé ;;
     esac
 }
 
 live_message() {
-    printf '🃏 ✅ card-vault %s : %s en ligne\n%s' "$CARD_VAULT_ENV" "$1" "$(access_line)"
+    printf '🟢 <b>%s - DEPLOY</b> %s\ncard-vault\n<code>%s en ligne</code>\nhttps://%s' \
+        "$(tr '[:lower:]' '[:upper:]' <<< "$CARD_VAULT_ENV")" "$(access_word)" "$1" "$(layered_value PROJECT_DOMAIN)"
 }
 
 failed_message() {
-    printf '🃏 ❌ card-vault %s : échec du déploiement de %s\nJournal dans ~/Library/Logs.' "$CARD_VAULT_ENV" "$1"
+    local log=card-vault-deploy.log
+
+    [[ "$CARD_VAULT_ENV" == prod ]] || log="card-vault-deploy-${CARD_VAULT_ENV}.log"
+    printf '🔴 <b>%s - DEPLOY</b> %s\ncard-vault\n<code>%s en échec</code>\n~/Library/Logs/%s' \
+        "$(tr '[:lower:]' '[:upper:]' <<< "$CARD_VAULT_ENV")" "$(access_word)" "$1" "$log"
 }
 
 # Returns 1 when the tag does not exist, 2 when the registry fails.
@@ -112,6 +113,7 @@ notify() {
     printf 'url = "https://api.telegram.org/bot%s/sendMessage"\n' "$TELEGRAM_BOT_TOKEN" \
         | curl -fsS --max-time 20 -o /dev/null -K - \
             --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" --data-urlencode "text=$1" \
+            --data-urlencode parse_mode=HTML --data-urlencode 'link_preview_options={"is_disabled":true}' \
         || err "Telegram notification failed"
 }
 

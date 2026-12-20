@@ -10,8 +10,7 @@ related:
 
 `.env` is the only place a runtime or tool version is written.\
 Dockerfiles, Compose, CI and deploy workflows read it.\
-Renovate scans it in Scan Only mode: it lists the updates on the Mend portal and opens no pull
-request.
+Renovate scans it and opens its pull requests on Monday morning, as `renovate.json` sets.
 
 Its traps:
 
